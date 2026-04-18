@@ -1,24 +1,40 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
+import { ToastProvider } from '@/components/toast';
+import { AuthProvider, useAuth } from '@/context/AuthContext';
+import migrations from '@/drizzle/migrations';
+import { db } from '@/lib/db';
+import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
+import { Text, View } from 'react-native';
+import '../global.css';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
-
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
-
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-      </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+    <AuthProvider>
+      <ToastProvider>
+        <RootNavigation />
+      </ToastProvider>
+    </AuthProvider>
+  );
+}
+
+function RootNavigation() {
+  const { isAuthenticated, isLoading } = useAuth();
+  const { success, error } = useMigrations(db, migrations)
+
+  if (error) {
+    return <View><Text>Migration Error: {error.message}</Text></View>;
+  }
+
+  if (!success) {
+    return <View><Text>Setting up database...</Text></View>;
+  }
+
+  console.log("RootNavigation - isLoading:", isLoading, "isAuthenticated:", isAuthenticated);
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="(auth)" />
+      <Stack.Screen name="(tabs)" />
+    </Stack>
   );
 }
