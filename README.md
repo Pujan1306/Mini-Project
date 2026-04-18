@@ -1,35 +1,77 @@
-# Mini-Project
+# Mini-Project: Secure Offline P2P Chat
 
-This is an [Expo](https://expo.dev) project dedicated to Android development.
+An advanced [Expo](https://expo.dev) application designed for strictly offline, peer-to-peer communication using Google's **Nearby Connections API**. This app allows users to discover, connect, and chat with nearby devices without any internet connection, cellular data, or centralized servers.
 
-## Prerequisites
+## 🚀 Key Features
 
-- [Android Studio](https://developer.android.com/studio) installed and configured.
-- An Android Virtual Device (AVD) set up through Android Studio's Device Manager.
+- **True Offline P2P**: Communicates directly over Bluetooth and localized Wi-Fi Direct/Hotspots.
+- **Automatic Peer Discovery**: Real-time scanning and detection of nearby users using a "Lobby" system.
+- **Lexicographical Handshaking**: Built-in deterministic logic to prevent Bluetooth connection collisions (phones automatically "agree" on who initiates the request).
+- **Secure Local Identity**: User profiles are signed locally using JWTs for integrity checks without a backend.
+- **Local Persistence**: Full chat history and peer data stored locally on-device using **SQLite (Drizzle ORM)**.
 
-## Getting Started
+## 🛠 Tech Stack
 
-1. **Install dependencies**
+- **Framework**: Expo (React Native)
+- **Engine**: Bun 
+- **P2P Layer**: `expo-nearby-connections` (Google Nearby API Wrapper)
+- **Database**: `expo-sqlite` with **Drizzle ORM**
+- **Styling**: NativeWind (Tailwind CSS)
+- **Security**: Local JWT signing with `JWT_SECRET`
 
-   ```bash
-   npm install
-   ```
+## 📋 Prerequisites
 
-2. **Start the Android Emulator**
+- **Bun** installed on your machine.
+- **Android Physical Device**: P2P features **will not work** on emulators as they lack the necessary Bluetooth/Wi-Fi Direct hardware abstraction.
+- **EAS CLI** (`npm install -g eas-cli`) for production builds.
 
-   - Open **Android Studio**.
-   - Open the **Device Manager**.
-   - Click the **Play** button next to your configured Android emulator to start it.
+## ⚙️ Getting Started
 
-3. **Start the App**
+### 1. Install Dependencies
+```bash
+bun install
+```
 
-   Once your emulator is running, start the Expo app directly on Android:
+### 2. Configure Environment Variables
+Create a `.env` file in the root directory and add a secure secret for token signing:
+```env
+JWT_SECRET=your_high_entropy_secret_here
+```
 
-   ```bash
-   npm run android
-   ```
-   *(Alternatively, you can run `npx expo start --android`)*
+### 3. Start Development
+To run the app on your physical device via the Expo Go or Development Client:
+```bash
+bun start
+```
 
-This will start the development server and automatically launch the application inside your active Android emulator.
+## 🔐 Security & Deployment
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+### Moving Secrets to EAS
+For production builds, never hardcode your `JWT_SECRET`. Upload it to the Expo Dashboard using:
+```bash
+eas secret:create --name JWT_SECRET --value "your-secure-value"
+```
+
+### Build for Production (Android APK)
+To generate an installable APK for testing on physical devices:
+```bash
+eas build --profile production --platform android
+```
+
+## 📡 How the P2P Logic Works
+
+To ensure reliability in a "Crowded Air" environment, the app implements a **Collision Avoidance Protocol**:
+1. **Discovery**: Both phones scan and advertise simultaneously.
+2. **Identification**: Upon discovery, the phones compare their usernames alphabetically.
+3. **Deterministic Choice**: The phone that comes first alphabetically (e.g., "Alice") is designated the **Initiator**. The other phone ("Bob") becomes the **Receiver** and waits.
+4. **Reliable Link**: Only the Initiator fires the `requestConnection` call. This prevents the "Double-Request" hang common in Bluetooth stacks.
+
+## 📱 Permissions Required
+
+The app requires and will request the following on Android:
+- **Nearby Devices**: For Bluetooth scanning and advertising.
+- **Location (Fine/Coarse)**: Required by Android to access Bluetooth/Wi-Fi radio hardware.
+- **Wi-Fi State**: To establish high-speed data bridges during active chats.
+
+## 📄 License
+Private Project - All Rights Reserved.
