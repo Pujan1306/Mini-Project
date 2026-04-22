@@ -60,7 +60,31 @@ eas build --profile production --platform android
 
 ## 📡 How the P2P Logic Works
 
-To ensure reliability in a "Crowded Air" environment, the app implements a **Collision Avoidance Protocol**:
+To ensure reliability in a "Crowded Air" environment, the app implements a **Collision Avoidance Protocol**.
+
+### Connection Flow Algorithm
+
+```mermaid
+flowchart TD
+    A[Start Peer Discovery] --> B{onPeerFound}
+    B --> C[Compare Names Alphabetically]
+    
+    C -- "I am alphabetically FIRST (e.g. Alice)" --> D[Designated: INITIATOR]
+    C -- "I am alphabetically LAST (e.g. Bob)" --> E[Designated: RECEIVER]
+    
+    D --> F[Wait 500ms Buffer]
+    F --> G[Call requestConnection]
+    
+    E --> H[Wait for Invitation]
+    H -- "Invitation Received" --> I[Call acceptConnection]
+    
+    G & I --> J{onConnected}
+    J --> K[Wait 1000ms Native Stability]
+    K --> L[Send HANDSHAKE Payload]
+    L --> M[Update SQLite: isConnected = true]
+    M --> N[Chat Session Ready]
+```
+
 1. **Discovery**: Both phones scan and advertise simultaneously.
 2. **Identification**: Upon discovery, the phones compare their usernames alphabetically.
 3. **Deterministic Choice**: The phone that comes first alphabetically (e.g., "Alice") is designated the **Initiator**. The other phone ("Bob") becomes the **Receiver** and waits.
